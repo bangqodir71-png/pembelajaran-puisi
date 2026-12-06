@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Memancing Puisi Bersama Ikan Fino - MI Kelas 5</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js untuk Visual 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        * {
+            font-family: 'Fredoka', 'Quicksand', sans-serif;
+            user-select: none;
+        }
+        body {
+            overflow-x: hidden;
+            background: #0c4a6e;
+            color: #ffffff;
+        }
+        .btn-fino {
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.3);
+        }
+        .btn-fino:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 rgba(0,0,0,0.3);
+        }
+        .btn-fino:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.3);
+        }
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(56, 189, 248, 0.3);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 8px;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1deg); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        /* Pulse Bobber Animation */
+        @keyframes bobber {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(12px); }
+        }
+        .animate-bobber {
+            animation: bobber 0.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-sky-950 text-white min-h-screen flex flex-col justify-between select-none">
+
+    <!-- 3D CANVAS BACKGROUND -->
+    <div id="canvas-container" class="fixed inset-0 z-0 pointer-events-auto"></div>
+
+    <!-- HEADER / HUD PERMAINAN -->
+    <header class="relative z-10 p-3 md:p-4 flex justify-between items-center glass-panel m-2 md:m-4 rounded-2xl shadow-2xl border border-sky-400/40">
+        <div class="flex items-center gap-3">
+            <button onclick="showScreen('home-screen')" class="btn-fino bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold p-2.5 px-4 rounded-xl flex items-center gap-2">
+                <i class="fa-solid fa-house text-lg"></i>
+                <span class="hidden sm:inline">Dermaga Utama</span>
+            </button>
+            <div id="player-tag" class="hidden sm:flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-sky-500/40">
+                <i class="fa-solid fa-user-ninja text-amber-400"></i>
+                <span id="display-player-name" class="font-bold text-sky-300">Pemancing Cilik</span>
+            </div>
+        </div>
+
+        <!-- STATS & HUD -->
+        <div class="flex items-center gap-3 md:gap-5">
+            <!-- COIN COUNTER -->
+            <div class="flex items-center gap-2 bg-amber-500/20 px-3 py-1.5 rounded-xl border border-amber-400/50">
+                <i class="fa-solid fa-coins text-amber-400 text-xl animate-bounce"></i>
+                <span id="coin-count" class="font-bold text-amber-300 text-base md:text-lg">0</span>
+            </div>
+            <!-- MUTIARA COUNTER -->
+            <div class="flex items-center gap-2 bg-teal-500/20 px-3 py-1.5 rounded-xl border border-teal-400/50">
+                <i class="fa-solid fa-gem text-teal-300 text-xl"></i>
+                <span id="pearl-count" class="font-bold text-teal-200 text-base md:text-lg">0/6</span>
+            </div>
+            <!-- AUDIO CONTROLS -->
+            <button id="audio-toggle" onclick="toggleAudio()" class="btn-fino bg-slate-800 hover:bg-slate-700 p-2.5 px-3 rounded-xl text-sky-300">
+                <i id="audio-icon" class="fa-solid fa-volume-high text-lg"></i>
+            </button>
+            <!-- TEACHER DASHBOARD LINK -->
+            <button onclick="showTeacherDashboard()" class="btn-fino bg-indigo-600 hover:bg-indigo-500 p-2.5 px-3.5 rounded-xl text-white font-bold text-sm flex items-center gap-1.5" title="Mode Guru">
+                <i class="fa-solid fa-chalkboard-user text-lg"></i>
+                <span class="hidden md:inline">Mode Guru</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT DISPLAY CONTAINER -->
+    <main class="relative z-10 flex-1 flex items-center justify-center p-2 md:p-4 overflow-y-auto">
+
+        <!-- 1. HALAMAN PEMBUKA / HOME -->
+        <section id="home-screen" class="w-full max-w-4xl glass-panel p-6 md:p-8 rounded-3xl text-center shadow-2xl space-y-6 border border-sky-400/40">
+            <div class="animate-float">
+                <span class="bg-cyan-500/20 text-cyan-300 text-xs md:text-sm font-semibold px-4 py-1.5 rounded-full border border-cyan-400/40 uppercase tracking-widest">
+                    Media Pembelajaran Bahasa Indonesia MI Kelas 5
+                </span>
+                <h1 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-300 to-teal-300 mt-2 leading-tight">
+                    PETUALANGAN MEMANCING PUISI BERSAMA IKAN FINO
+                </h1>
+                <p class="text-slate-300 text-sm md:text-base max-w-2xl mx-auto mt-2">
+                    Siapkan alat pancing ajaibmu! Tangkap ikan-ikan rahasia, kumpulkan Mutiara Ilmu Puisi, dan jadilah Pemancing Puisi Hebat!
+                </p>
+            </div>
+
+            <!-- INPUT NAMA PEMAIN -->
+            <div class="max-w-md mx-auto bg-slate-900/90 p-4 rounded-2xl border border-sky-500/40 space-y-2">
+                <label for="player-name" class="block text-sm font-semibold text-cyan-300">Masukkan Nama Pemancing Cilik:</label>
+                <input type="text" id="player-name" placeholder="Contoh: Ahmad / Fatimah" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-cyan-400/60 text-white font-bold text-center focus:outline-none focus:ring-2 focus:ring-cyan-400">
+            </div>
+
+            <!-- TOMBOL NAVIGASI UTAMA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 max-w-3xl mx-auto pt-2">
+                <button onclick="startFishingAdventure()" class="btn-fino bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg flex flex-col items-center gap-1 text-base">
+                    <i class="fa-solid fa-fish-fins text-2xl"></i>
+                    <span>Mulai Memancing</span>
+                </button>
+                <button onclick="showScreen('map-screen')" class="btn-fino bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg flex flex-col items-center gap-1 text-base">
+                    <i class="fa-solid fa-map-location-dot text-2xl"></i>
+                    <span>Peta Petualangan</span>
+                </button>
+                <button onclick="showScreen('rewards-screen')" class="btn-fino bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg flex flex-col items-center gap-1 text-base">
+                    <i class="fa-solid fa-trophy text-2xl"></i>
+                    <span>Koleksi Hadiah</span>
+                </button>
+                <button onclick="showScreen('minigames-screen')" class="btn-fino bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-400 hover:to-pink-500 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg flex flex-col items-center gap-1 text-base">
+                    <i class="fa-solid fa-gamepad text-2xl"></i>
+                    <span>Mini Games</span>
+                </button>
+            </div>
+
+            <!-- SAMBUTAN AUDIO FINO -->
+            <div class="bg-cyan-500/10 border border-cyan-400/30 p-4 rounded-2xl flex items-center justify-between gap-4 max-w-2xl mx-auto">
+                <div class="flex items-center gap-3 text-left">
+                    <div class="w-12 h-12 rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-400 text-2xl shrink-0">
+                        <i class="fa-solid fa-fish"></i>
+                    </div>
+                    <div>
+                        <p class="font-bold text-amber-300 text-sm">Pesan dari Ikan Fino:</p>
+                        <p class="text-xs text-slate-300 italic">"Hai, sahabat! Selamat datang di Danau Puisi! Siapkan pancingmu!"</p>
+                    </div>
+                </div>
+                <button onclick="speakFinoGreeting()" class="btn-fino bg-amber-500 text-slate-950 font-bold p-3 rounded-xl shrink-0 flex items-center gap-2 text-xs">
+                    <i class="fa-solid fa-volume-high"></i>
+                    <span>Dengar Fino</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. PETA PETUALANGAN (MAP SCREEN) -->
+        <section id="map-screen" class="hidden w-full max-w-5xl glass-panel p-6 rounded-3xl space-y-6 border border-sky-400/40">
+            <div class="flex justify-between items-center border-b border-sky-500/30 pb-4">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-black text-cyan-300 flex items-center gap-2">
+                        <i class="fa-solid fa-water"></i> Peta Perairan Puisi
+                    </h2>
+                    <p class="text-slate-300 text-xs md:text-sm">Pilih perairan tempat memancing untuk mengumpulkan Mutiara Ilmu!</p>
+                </div>
+                <button onclick="showScreen('home-screen')" class="btn-fino bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-bold">
+                    Kembali
+                </button>
+            </div>
+
+            <!-- LEVEL GRID -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <!-- Level 1 -->
+                <div id="level-card-1" onclick="loadLevel(1)" class="cursor-pointer bg-slate-900/90 hover:bg-slate-800 border-2 border-emerald-400 p-5 rounded-2xl transition-all relative overflow-hidden group">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="bg-emerald-500 text-slate-950 font-black px-3 py-1 rounded-full text-xs">LEVEL 1</span>
+                        <i id="level-lock-1" class="fa-solid fa-unlock text-emerald-400 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-emerald-300 group-hover:text-emerald-200">Kolam Kata</h3>
+                    <p class="text-xs text-slate-300 mt-1">Mengenal Pengertian & Ciri Puisi</p>
+                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t border-slate-800 pt-2">
+                        <span>Mutiara: <i class="fa-solid fa-gem text-teal-300"></i></span>
+                        <span class="text-amber-300 font-bold">+20 Koin</span>
+                    </div>
+                </div>
+
+                <!-- Level 2 -->
+                <div id="level-card-2" onclick="loadLevel(2)" class="cursor-pointer bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700 p-5 rounded-2xl transition-all relative overflow-hidden group opacity-60">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="bg-cyan-500 text-slate-950 font-black px-3 py-1 rounded-full text-xs">LEVEL 2</span>
+                        <i id="level-lock-2" class="fa-solid fa-lock text-slate-400 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-cyan-300">Sungai Bait</h3>
+                    <p class="text-xs text-slate-300 mt-1">Mengenal Judul, Baris, & Bait</p>
+                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t border-slate-800 pt-2">
+                        <span>Mutiara: <i class="fa-solid fa-gem text-teal-300"></i></span>
+                        <span class="text-amber-300 font-bold">+20 Koin</span>
+                    </div>
+                </div>
+
+                <!-- Level 3 -->
+                <div id="level-card-3" onclick="loadLevel(3)" class="cursor-pointer bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700 p-5 rounded-2xl transition-all relative overflow-hidden group opacity-60">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="bg-amber-500 text-slate-950 font-black px-3 py-1 rounded-full text-xs">LEVEL 3</span>
+                        <i id="level-lock-3" class="fa-solid fa-lock text-slate-400 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-amber-300">Danau Rima</h3>
+                    <p class="text-xs text-slate-300 mt-1">Berburu Rima & Diksi Puisi</p>
+                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t border-slate-800 pt-2">
+                        <span>Mutiara: <i class="fa-solid fa-gem text-teal-300"></i></span>
+                        <span class="text-amber-300 font-bold">+20 Koin</span>
+                    </div>
+                </div>
+
+                <!-- Level 4 -->
+                <div id="level-card-4" onclick="loadLevel(4)" class="cursor-pointer bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700 p-5 rounded-2xl transition-all relative overflow-hidden group opacity-60">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="bg-purple-500 text-slate-950 font-black px-3 py-1 rounded-full text-xs">LEVEL 4</span>
+                        <i id="level-lock-4" class="fa-solid fa-lock text-slate-400 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-purple-300">Terumbu Karang Makna</h3>
+                    <p class="text-xs text-slate-300 mt-1">Makna, Pesan, & Personifikasi</p>
+                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t border-slate-800 pt-2">
+                        <span>Mutiara: <i class="fa-solid fa-gem text-teal-300"></i></span>
+                        <span class="text-amber-300 font-bold">+20 Koin</span>
+                    </div>
+                </div>
+
+                <!-- Level 5 -->
+                <div id="level-card-5" onclick="loadLevel(5)" class="cursor-pointer bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700 p-5 rounded-2xl transition-all relative overflow-hidden group opacity-60">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="bg-pink-500 text-slate-950 font-black px-3 py-1 rounded-full text-xs">LEVEL 5</span>
+                        <i id="level-lock-5" class="fa-solid fa-lock text-slate-400 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-pink-300">Laut Imajinasi</h3>
+                    <p class="text-xs text-slate-300 mt-1">Kreasi Puisi & Studio Penulis</p>
+                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t border-slate-800 pt-2">
+                        <span>Mutiara: <i class="fa-solid fa-gem text-teal-300"></i></span>
+                        <span class="text-amber-300 font-bold">+20 Koin</span>
+                    </div>
+                </div>
+
+                <!-- Level 6 -->
+                <div id="level-card-6" onclick="loadLevel(6)" class="cursor-pointer bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700 p-5 rounded-2xl transition-all relative overflow-hidden group opacity-60">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="bg-rose-500 text-slate-950 font-black px-3 py-1 rounded-full text-xs">LEVEL 6</span>
+                        <i id="level-lock-6" class="fa-solid fa-lock text-slate-400 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-rose-300">Pulau Penyair</h3>
+                    <p class="text-xs text-slate-300 mt-1">Ujian Kuis Akhir Pemancing Puisi</p>
+                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t border-slate-800 pt-2">
+                        <span>Sertifikat: <i class="fa-solid fa-trophy text-amber-400"></i></span>
+                        <span class="text-amber-300 font-bold">+50 Koin</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. MAIN GAME SCREEN / AREA MEMANCING INTERAKTIF -->
+        <section id="game-screen" class="hidden w-full max-w-4xl glass-panel p-5 md:p-7 rounded-3xl space-y-5 border border-sky-400/40">
+            <!-- HEADER LEVEL -->
+            <div class="flex justify-between items-center border-b border-sky-500/30 pb-3">
+                <div class="flex items-center gap-3">
+                    <div id="level-badge" class="bg-cyan-500 text-slate-950 font-black px-3 py-1 rounded-xl text-xs sm:text-sm">
+                        LEVEL 1
+                    </div>
+                    <h2 id="level-title" class="text-xl md:text-2xl font-black text-cyan-300">Kolam Kata</h2>
+                </div>
+                <button onclick="showScreen('map-screen')" class="btn-fino bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">
+                    Peta Lokasi
+                </button>
+            </div>
+
+            <!-- MODUL MATERIAL BUKU INTERAKTIF -->
+            <div id="material-box" class="bg-slate-900/90 border border-sky-500/30 p-4 md:p-5 rounded-2xl space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5"><i class="fa-solid fa-book-open"></i> Panduan Memancing Fino</span>
+                    <button onclick="speakCurrentMaterial()" class="btn-fino bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-volume-high"></i> Bacakan Panduan
+                    </button>
+                </div>
+                <div id="material-content" class="text-sm md:text-base text-slate-200 leading-relaxed">
+                    <!-- Dynamic material content -->
+                </div>
+            </div>
+
+            <!-- AREA SIMULASI MEMANCING INTERAKTIF -->
+            <div id="fishing-sim-container" class="bg-gradient-to-b from-sky-900/60 to-slate-900/90 border-2 border-cyan-400/50 p-5 rounded-2xl text-center space-y-4 relative overflow-hidden">
+                <div id="fishing-status-tag" class="text-xs font-bold text-amber-300 bg-amber-500/20 px-3 py-1 rounded-full inline-block border border-amber-400/40">
+                    Siap Memancing Ikan Ajaib!
+                </div>
+
+                <!-- KONTROL KAIL MEMANCING -->
+                <div id="fishing-controls" class="py-4">
+                    <button id="btn-cast-hook" onclick="castHook()" class="btn-fino bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-6 py-3 rounded-2xl text-base md:text-lg flex items-center gap-2 mx-auto shadow-xl">
+                        <i class="fa-solid fa-fish text-xl"></i> LEMPAR KAIL!
+                    </button>
+                    <button id="btn-reel-hook" onclick="reelInFish()" class="hidden btn-fino bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-6 py-3 rounded-2xl text-base md:text-lg animate-bobber flex items-center gap-2 mx-auto shadow-xl">
+                        <i class="fa-solid fa-hand-holding-hand text-xl"></i> TARIK KAIL SEKARANG!
+                    </button>
+                </div>
+
+                <!-- TAMPILAN SOAL/KARTU PERTANYAAN IKAN -->
+                <div id="question-card" class="hidden bg-slate-950 border-2 border-cyan-400 p-5 rounded-2xl space-y-4 text-left animate-float">
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span class="text-xs font-bold text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-fish"></i> Tangkapan Ikan Fino</span>
+                        <span id="question-progress" class="text-xs font-bold text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-full">Soal 1 Dari 3</span>
+                    </div>
+                    <div id="question-body" class="space-y-3">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. MINI GAMES SCREEN -->
+        <section id="minigames-screen" class="hidden w-full max-w-4xl glass-panel p-6 rounded-3xl space-y-6 border border-sky-400/40">
+            <div class="flex justify-between items-center border-b border-sky-500/30 pb-3">
+                <h2 class="text-2xl font-black text-pink-400 flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad"></i> Mini Games Edukatif
+                </h2>
+                <button onclick="showScreen('home-screen')" class="btn-fino bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-bold">
+                    Kembali
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div onclick="startRimaMatchGame()" class="btn-fino bg-slate-900/90 hover:bg-slate-800 p-5 rounded-2xl border border-purple-500/40 cursor-pointer flex flex-col items-center text-center gap-3">
+                    <div class="w-14 h-14 bg-purple-500/20 text-purple-300 rounded-2xl flex items-center justify-center text-3xl shrink-0">
+                        <i class="fa-solid fa-icons"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-purple-300">Pasangan Ikan Rima</h3>
+                        <p class="text-xs text-slate-300 mt-1">Jodohkan ikan yang membawa kata berima sama!</p>
+                    </div>
+                </div>
+
+                <div onclick="startQuickQuizGame()" class="btn-fino bg-slate-900/90 hover:bg-slate-800 p-5 rounded-2xl border border-pink-500/40 cursor-pointer flex flex-col items-center text-center gap-3">
+                    <div class="w-14 h-14 bg-pink-500/20 text-pink-300 rounded-2xl flex items-center justify-center text-3xl shrink-0">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-pink-300">Memancing Kilat</h3>
+                        <p class="text-xs text-slate-300 mt-1">Tantangan kuis cepat tanpa tekanan waktu!</p>
+                    </div>
+                </div>
+
+                <div onclick="startPoetryStage()" class="btn-fino bg-slate-900/90 hover:bg-slate-800 p-5 rounded-2xl border border-teal-500/40 cursor-pointer flex flex-col items-center text-center gap-3">
+                    <div class="w-14 h-14 bg-teal-500/20 text-teal-300 rounded-2xl flex items-center justify-center text-3xl shrink-0">
+                        <i class="fa-solid fa-microphone"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-teal-300">Panggung Baca Puisi</h3>
+                        <p class="text-xs text-slate-300 mt-1">Latihan membaca puisi indah bersama Fino!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DYNAMIC PLAYGROUND CONTAINER -->
+            <div id="minigame-playground" class="hidden bg-slate-950 p-5 rounded-2xl border border-sky-500/40 space-y-4">
+                <!-- Dynamic Game Content -->
+            </div>
+        </section>
+
+        <!-- 5. KOLEKSI HADIAH & SERTIFIKAT -->
+        <section id="rewards-screen" class="hidden w-full max-w-4xl glass-panel p-6 rounded-3xl space-y-6 border border-sky-400/40">
+            <div class="flex justify-between items-center border-b border-sky-500/30 pb-3">
+                <h2 class="text-2xl font-black text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-trophy"></i> Koleksi Mutiara & Penghargaan
+                </h2>
+                <button onclick="showScreen('home-screen')" class="btn-fino bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-bold">
+                    Kembali
+                </button>
+            </div>
+
+            <!-- GRID MUTIARA ILMU -->
+            <div id="pearls-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <!-- Dynamic Badges -->
+            </div>
+
+            <!-- MODAL SERTIFIKAT KHUSUS -->
+            <div id="certificate-box" class="hidden bg-slate-950 border-4 border-amber-400 p-6 rounded-2xl text-center space-y-3 relative shadow-2xl">
+                <span class="text-xs font-bold text-amber-400 tracking-widest uppercase">Sertifikat Kelulusan Resmi</span>
+                <h3 class="text-2xl font-black text-amber-300">PEMANCING PUISI HEBAT</h3>
+                <p class="text-sm text-slate-300">Diberikan kepada siswa berprestasi:</p>
+                <div id="cert-name" class="text-xl font-bold text-white underline decoration-amber-400">Pemancing Cilik</div>
+                <p class="text-xs text-slate-400">Telah berhasil menuntaskan seluruh tantangan petualangan memancing puisi MI Kelas 5!</p>
+                <button onclick="window.print()" class="btn-fino bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs">
+                    <i class="fa-solid fa-print"></i> Cetak Sertifikat Digital
+                </button>
+            </div>
+        </section>
+
+        <!-- 6. DASHBOARD GURU -->
+        <section id="teacher-screen" class="hidden w-full max-w-5xl glass-panel p-6 rounded-3xl space-y-6 border border-sky-400/40">
+            <div class="flex justify-between items-center border-b border-sky-500/30 pb-3">
+                <div>
+                    <h2 class="text-2xl font-black text-indigo-400 flex items-center gap-2">
+                        <i class="fa-solid fa-chalkboard-user"></i> Dashboard Guru Bahasa Indonesia
+                    </h2>
+                    <p class="text-xs text-slate-300">Panduan Mengajar & Proyektor Kelas - MI Kelas 5 Materi Puisi</p>
+                </div>
+                <button onclick="showScreen('home-screen')" class="btn-fino bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-bold">
+                    Kembali
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- TUJUAN PEMBELAJARAN -->
+                <div class="bg-slate-900/90 p-4 rounded-2xl border border-sky-500/30 space-y-2 text-xs leading-relaxed">
+                    <h3 class="text-sm font-bold text-cyan-300"><i class="fa-solid fa-bullseye"></i> Tujuan Pembelajaran (TP)</h3>
+                    <ul class="list-disc pl-4 space-y-1 text-slate-300">
+                        <li>Siswa mampu menjelaskan pengertian, tujuan, dan ciri-ciri puisi anak.</li>
+                        <li>Siswa dapat mengidentifikasi unsur puisi: judul, bait, baris, diksi, dan rima.</li>
+                        <li>Siswa memahami makna kata, pesan puisi, dan majas personifikasi sederhana.</li>
+                        <li>Siswa dapat menyusun dan membaca puisi pendek sesuai dengan intonasi yang baik.</li>
+                    </ul>
+                </div>
+
+                <!-- KONTROL PROYEKTOR KELAS -->
+                <div class="bg-slate-900/90 p-4 rounded-2xl border border-sky-500/30 space-y-3">
+                    <h3 class="text-sm font-bold text-indigo-300"><i class="fa-solid fa-desktop"></i> Moda Tampilan Proyektor</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="toggleClassroomMode()" class="btn-fino bg-indigo-600 text-white px-3 py-2 rounded-xl text-xs font-bold">
+                            Tampilan Kelas Besar / Proyektor
+                        </button>
+                        <button onclick="resetGameProgress()" class="btn-fino bg-rose-600 text-white px-3 py-2 rounded-xl text-xs font-bold">
+                            Reset Progres Siswa
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Gunakan tombol di atas untuk memperbesar huruf dan menyesuaikan kontras tampilan saat menggunakan LCD proyektor.</p>
+                </div>
+            </div>
+
+            <!-- STATUS REKAP SISWA -->
+            <div class="bg-slate-900/90 p-4 rounded-2xl border border-sky-500/30 space-y-3">
+                <h3 class="text-sm font-bold text-emerald-300"><i class="fa-solid fa-chart-simple"></i> Status Rekap Progres Belajar Siswa</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <div class="text-slate-400 text-[11px]">Koin Terkumpul</div>
+                        <div id="teacher-coins" class="text-lg font-bold text-amber-400">0</div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <div class="text-slate-400 text-[11px]">Level Terbuka</div>
+                        <div id="teacher-levels" class="text-lg font-bold text-cyan-400">1 / 6</div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <div class="text-slate-400 text-[11px]">Mutiara Diraih</div>
+                        <div id="teacher-pearls" class="text-lg font-bold text-teal-300">0</div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <div class="text-slate-400 text-[11px]">Status Sertifikat</div>
+                        <div id="teacher-cert" class="text-lg font-bold text-rose-400">Belum</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER INFO -->
+    <footer class="relative z-10 p-3 text-center text-xs text-slate-400 glass-panel m-2 md:m-4 rounded-2xl border border-sky-400/30">
+        Media Pembelajaran Interaktif Bahasa Indonesia Kelas 5 MI &copy; 2026 - Petualangan Memancing Puisi Fino
+    </footer>
+
+    <!-- MODAL FEEDBACK NOTIFIKASI -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass-panel p-6 rounded-3xl max-w-md w-full text-center space-y-4 border-2 border-cyan-400 animate-float">
+            <div id="modal-icon" class="text-5xl"></div>
+            <h3 id="modal-title" class="text-2xl font-black text-cyan-300"></h3>
+            <p id="modal-message" class="text-sm text-slate-200 leading-relaxed"></p>
+            <button onclick="closeModal()" class="btn-fino bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm">
+                Lanjutkan Petualangan
+            </button>
+        </div>
+    </div>
+
+    <!-- LOGIKA JAVASCRIPT APLIKASI UTAMA -->
+    <script>
+        /* ---------------------------------------------------
+           1. STATE MANAGEMENT & LOCALSTORAGE
+        --------------------------------------------------- */
+        let gameState = {
+            playerName: "Pemancing Cilik",
+            coins: 0,
+            unlockedLevel: 1,
+            pearls: [],
+            currentLevel: 1,
+            audioEnabled: true,
+            currentQuestionIndex: 0
+        };
+
+        function loadSavedState() {
+            const saved = localStorage.getItem('fino_poetry_fishing');
+            if (saved) {
+                try {
+                    gameState = JSON.parse(saved);
+                    document.getElementById('player-name').value = gameState.playerName || "";
+                    updateHUD();
+                } catch (e) {
+                    console.error("Gagal membaca memori penyimpanan:", e);
+                }
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('fino_poetry_fishing', JSON.stringify(gameState));
+            updateHUD();
+        }
+
+        function updateHUD() {
+            document.getElementById('display-player-name').innerText = gameState.playerName || "Pemancing Cilik";
+            document.getElementById('coin-count').innerText = gameState.coins;
+            document.getElementById('pearl-count').innerText = `${gameState.pearls.length}/6`;
+
+            // Lock & Unlock Cards
+            for (let i = 1; i <= 6; i++) {
+                const card = document.getElementById(`level-card-${i}`);
+                const lock = document.getElementById(`level-lock-${i}`);
+                if (card && lock) {
+                    if (i <= gameState.unlockedLevel) {
+                        card.classList.remove('opacity-60');
+                        lock.className = "fa-solid fa-unlock text-emerald-400 text-lg";
+                    } else {
+                        card.classList.add('opacity-60');
+                        lock.className = "fa-solid fa-lock text-slate-400 text-lg";
+                    }
+                }
+            }
+
+            // Teacher Dashboard Stats
+            document.getElementById('teacher-coins').innerText = gameState.coins;
+            document.getElementById('teacher-levels').innerText = `${gameState.unlockedLevel} / 6`;
+            document.getElementById('teacher-pearls').innerText = gameState.pearls.length;
+            document.getElementById('teacher-cert').innerText = gameState.pearls.includes(6) ? "LULUS" : "Belum";
+        }
+
+        /* ---------------------------------------------------
+           2. AUDIO & TTS (VOICE SYNTHESIS & SFX)
+        --------------------------------------------------- */
+        let audioCtx;
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSFX(type) {
+            if (!gameState.audioEnabled) return;
+            initAudioContext();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'splash') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.3);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.15); // E5
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.3); // G5
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(130.81, now + 0.3);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'coin') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(987.77, now);
+                osc.frequency.setValueAtTime(1318.51, now + 0.1);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        }
+
+        function speakFino(text) {
+            if (!gameState.audioEnabled) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'id-ID';
+                utterance.pitch = 1.3; // Suara agak tinggi & ceria
+                utterance.rate = 0.95;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function speakFinoGreeting() {
+            speakFino("Hai, sahabat! Selamat datang di Danau Puisi! Aku Fino akan menemanimu memancing ikan-ikan ajaib. Di dalam setiap ikan ada ilmu, teka-teki, dan hadiah. Selesaikan tantangannya, kumpulkan mutiara ilmu, dan jadilah Pemancing Puisi Hebat!");
+        }
+
+        function toggleAudio() {
+            gameState.audioEnabled = !gameState.audioEnabled;
+            const icon = document.getElementById('audio-icon');
+            if (gameState.audioEnabled) {
+                icon.className = "fa-solid fa-volume-high text-lg";
+            } else {
+                icon.className = "fa-solid fa-volume-xmark text-lg";
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+            saveState();
+        }
+
+        /* ---------------------------------------------------
+           3. THREE.JS 3D ENVIRONMENT & FINO THE FISH
+        --------------------------------------------------- */
+        let scene, camera, renderer, finoGroup, waterMesh;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0c4a6e);
+            scene.fog = new THREE.FogExp2(0x0c4a6e, 0.025);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2, 7);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+            dirLight.position.set(5, 10, 7);
+            scene.add(dirLight);
+
+            // Create Fino
+            createFino3D();
+
+            // Create Water Surface
+            createWater3D();
+
+            window.addEventListener('resize', onWindowResize);
+            animate3D();
+        }
+
+        function createFino3D() {
+            finoGroup = new THREE.Group();
+
+            // Badan Utama Ikan (Oranye Keemasan)
+            const bodyGeo = new THREE.SphereGeometry(1.2, 32, 16);
+            bodyGeo.scale(1.4, 0.9, 0.7);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            finoGroup.add(body);
+
+            // Perut Kuning Cerah
+            const bellyGeo = new THREE.SphereGeometry(0.9, 32, 16);
+            bellyGeo.scale(1.2, 0.7, 0.6);
+            const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfde047 });
+            const belly = new THREE.Mesh(bellyGeo, bellyMat);
+            belly.position.set(0.1, -0.2, 0);
+            finoGroup.add(belly);
+
+            // Mata Besar Ekspresif (Kiri & Kanan)
+            const eyeGeo = new THREE.SphereGeometry(0.3, 16, 16);
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const pupilGeo = new THREE.SphereGeometry(0.15, 16, 16);
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+
+            // Left Eye
+            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            leftEye.position.set(0.8, 0.2, 0.45);
+            const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            leftPupil.position.set(0.95, 0.2, 0.52);
+            finoGroup.add(leftEye);
+            finoGroup.add(leftPupil);
+
+            // Right Eye
+            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            rightEye.position.set(0.8, 0.2, -0.45);
+            const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            rightPupil.position.set(0.95, 0.2, -0.52);
+            finoGroup.add(rightEye);
+            finoGroup.add(rightPupil);
+
+            // Topi Nelayan Biru Fino
+            const hatBaseGeo = new THREE.CylinderGeometry(0.6, 0.8, 0.3, 16);
+            const hatMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+            const hat = new THREE.Mesh(hatBaseGeo, hatMat);
+            hat.position.set(0.2, 0.9, 0);
+            hat.rotation.z = -0.15;
+            finoGroup.add(hat);
+
+            // Sirip Ekor (Tail Fin)
+            const tailGeo = new THREE.ConeGeometry(0.8, 1.2, 16);
+            const tailMat = new THREE.MeshStandardMaterial({ color: 0xeab308 });
+            const tail = new THREE.Mesh(tailGeo, tailMat);
+            tail.rotation.z = Math.PI / 2;
+            tail.position.set(-1.8, 0, 0);
+            finoGroup.add(tail);
+
+            finoGroup.position.set(0, 0.5, 0);
+            scene.add(finoGroup);
+        }
+
+        function createWater3D() {
+            const waterGeo = new THREE.PlaneGeometry(80, 80, 32, 32);
+            const waterMat = new THREE.MeshStandardMaterial({
+                color: 0x0284c7,
+                roughness: 0.2,
+                transparent: true,
+                opacity: 0.7
+            });
+            waterMesh = new THREE.Mesh(waterGeo, waterMat);
+            waterMesh.rotation.x = -Math.PI / 2;
+            waterMesh.position.y = -1;
+            scene.add(waterMesh);
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+
+            const time = Date.now() * 0.0025;
+
+            // Fino Floating & Swimming Animation
+            if (finoGroup) {
+                finoGroup.position.y = Math.sin(time * 2) * 0.2;
+                finoGroup.rotation.y = Math.sin(time) * 0.15;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /* ---------------------------------------------------
+           4. NAVIGATION & SCREEN CONTROLS
+        --------------------------------------------------- */
+        function showScreen(screenId) {
+            const screens = ['home-screen', 'map-screen', 'game-screen', 'minigames-screen', 'rewards-screen', 'teacher-screen'];
+            screens.forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.add('hidden');
+            });
+
+            const target = document.getElementById(screenId);
+            if (target) target.classList.remove('hidden');
+
+            if (screenId === 'rewards-screen') renderRewards();
+        }
+
+        function startFishingAdventure() {
+            const nameInput = document.getElementById('player-name').value.trim();
+            if (nameInput) {
+                gameState.playerName = nameInput;
+                saveState();
+            }
+            showScreen('map-screen');
+        }
+
+        /* ---------------------------------------------------
+           5. DATA MATERI & PERTANYAAN MEMANCING PER LEVEL
+        --------------------------------------------------- */
+        const levelData = {
+            1: {
+                title: "Kolam Kata: Mengenal Puisi",
+                badge: "LEVEL 1",
+                material: `
+                    <p><b>Apa itu Puisi?</b> Puisi adalah karya sastra indah yang mengungkapkan pikiran, perasaan, dan imajinasi melalui kata-kata yang dipilih secara cermat.</p>
+                    <p class="mt-2 text-cyan-300 font-bold">Contoh Puisi Pendek:</p>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-cyan-500/30 italic text-cyan-200 text-xs md:text-sm my-1">
+                        "IKAN KECILKU"<br>
+                        Ikan kecil berenang riang<br>
+                        Menari indah di air tenang<br>
+                        Siripnya bergerak ke sana kemari<br>
+                        Membuat hatiku senang sekali
+                    </div>
+                `,
+                speech: "Di Kolam Kata, kita belajar bahwa puisi mengungkapkan perasaan melalui kata-kata yang indah.",
+                quiz: [
+                    {
+                        question: "Apa yang dimaksud dengan puisi?",
+                        options: [
+                            "Daftar belanja bahan makanan sehari-hari",
+                            "Karya sastra yang mengungkapkan perasaan melalui kata-kata indah",
+                            "Petunjuk cara memasak ikan di dapur",
+                            "Cerita koran tentang berita hari ini"
+                        ],
+                        correct: 1,
+                        hint: "Puisi mengutamakan keindahan kata dan perasaan!"
+                    }
+                ]
+            },
+            2: {
+                title: "Sungai Bait: Unsur Baris & Bait",
+                badge: "LEVEL 2",
+                material: `
+                    <p><b>Unsur-Unsur Struktur Puisi:</b></p>
+                    <ul class="list-disc pl-5 space-y-1 mt-1">
+                        <li><b>Judul:</b> Nama atau kepala karya puisi.</li>
+                        <li><b>Baris / Larik:</b> Satu deretan kata dalam puisi.</li>
+                        <li><b>Bait:</b> Kumpulan beberapa baris puisi yang membentuk satu kesatuan.</li>
+                    </ul>
+                `,
+                speech: "Dalam puisi, deretan kata disebut baris, dan kumpulan baris disebut bait.",
+                quiz: [
+                    {
+                        question: "Kumpulan dari beberapa baris dalam puisi disebut...",
+                        options: ["Paragraf", "Bait", "Judul", "Bab"],
+                        correct: 1,
+                        hint: "Satu himpunan baris dinamakan bait!"
+                    }
+                ]
+            },
+            3: {
+                title: "Danau Rima: Rima & Persamaan Bunyi",
+                badge: "LEVEL 3",
+                material: `
+                    <p><b>Apa itu Rima?</b> Rima adalah persamaan atau pengulangan bunyi pada akhir baris puisi.</p>
+                    <p class="mt-2 text-amber-300 font-bold">Contoh Pasangan Kata Berima:</p>
+                    <p class="italic text-slate-300">Pagi — Berbagi | Berseri — Menari | Harapan — Masa depan</p>
+                `,
+                speech: "Rima memberikan nada lagu yang merdu saat puisi dibaca.",
+                quiz: [
+                    {
+                        question: "Kata mana yang memiliki rima akhir serupa dengan kata 'PAGI'?",
+                        options: ["Berbagi", "Rumah", "Bunga", "Awan"],
+                        correct: 0,
+                        hint: "Cari kata berakhiran bunyi -gi!"
+                    }
+                ]
+            },
+            4: {
+                title: "Terumbu Karang Makna: Pesan & Majas",
+                badge: "LEVEL 4",
+                material: `
+                    <p><b>Majas Personifikasi:</b> Gaya bahasa yang menggambarkan benda mati atau alam seolah-olah berbuat seperti manusia.</p>
+                    <p class="mt-2 text-purple-300 italic font-bold font-mono">"Angin berbisik di telingaku."</p>
+                    <p class="text-xs text-slate-400">Artinya: Angin bertiup lembut (bukan benar-benar berbicara).</p>
+                `,
+                speech: "Majas personifikasi membuat gambaran alam terasa hidup seperti manusia.",
+                quiz: [
+                    {
+                        question: "Manakah kalimat puisi yang menggunakan gaya bahasa personifikasi?",
+                        options: [
+                            "Ombak bergulung menari di tepi pantai",
+                            "Siti membeli buku di toko",
+                            "Ikan berenang di dalam akuarium",
+                            "Ayah membaca koran di teras"
+                        ],
+                        correct: 0,
+                        hint: "Cari kalimat di mana benda alam bertindak seperti manusia!"
+                    }
+                ]
+            },
+            5: {
+                title: "Laut Imajinasi: Menyusun Puisi Sendiri",
+                badge: "LEVEL 5",
+                material: `
+                    <p><b>Langkah Membuat Puisi Sederhana:</b></p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Pilih Tema (Laut, Keluarga, Sahabat, Guru).</li>
+                        <li>Kumpulkan kata-kata indah yang sesuai.</li>
+                        <li>Rangkai menjadi baris dan bait yang selaras.</li>
+                    </ol>
+                `,
+                speech: "Ayo kita coba memilih kata-kata pilihan untuk menyusun puisi indahmu!",
+                quiz: [
+                    {
+                        question: "Susunlah kata berikut menjadi baris puisi yang indah: [Laut - Indah - Biru - Sangat]",
+                        options: [
+                            "Laut biru sangat indah",
+                            "Sangat laut indah biru",
+                            "Indah sangat laut biru",
+                            "Biru indah sangat laut"
+                        ],
+                        correct: 0,
+                        hint: "Susun menjadi kalimat yang masuk akal dan indah!"
+                    }
+                ]
+            },
+            6: {
+                title: "Pulau Penyair: Ujian Kuis Akhir",
+                badge: "LEVEL 6",
+                material: `
+                    <p>Selamat! Kamu telah mencapai Pulau Penyair. Jawablah kuis akhir ini dengan cermat untuk meraih Gelar <b>Pemancing Puisi Hebat</b>!</p>
+                `,
+                speech: "Inilah ujian akhirmu! Buktikan pengetahuan puisimu dan raih sertifikat emas!",
+                quiz: [
+                    {
+                        question: "1. Ungkapan perasaan dengan kata indah disebut...",
+                        options: ["Puisi", "Prosa", "Daftar belanja", "Iklan"],
+                        correct: 0,
+                        hint: "Materi utama kita!"
+                    },
+                    {
+                        question: "2. Persamaan bunyi di akhir baris puisi dinamakan...",
+                        options: ["Rima", "Diksi", "Judul", "Bait"],
+                        correct: 0,
+                        hint: "Persamaan bunyi!"
+                    },
+                    {
+                        question: "3. 'Bintang tersenyum menatap bumi' menggunakan majas...",
+                        options: ["Personifikasi", "Metafora", "Hiperbola", "Ironi"],
+                        correct: 0,
+                        hint: "Bintang acting seperti manusia!"
+                    }
+                ]
+            }
+        };
+
+        /* ---------------------------------------------------
+           6. LOGIKA GAME SIMULASI MEMANCING
+        --------------------------------------------------- */
+        let isWaitingForFish = false;
+        let isFishOnHook = false;
+
+        function loadLevel(lvl) {
+            if (lvl > gameState.unlockedLevel) {
+                showModal("Perairan Masih Terkunci!", "Selesaikan level sebelumnya terlebih dahulu untuk membuka perairan ini!", "🔒");
+                playSFX('wrong');
+                return;
+            }
+
+            gameState.currentLevel = lvl;
+            gameState.currentQuestionIndex = 0;
+
+            const data = levelData[lvl];
+            document.getElementById('level-badge').innerText = data.badge;
+            document.getElementById('level-title').innerText = data.title;
+            document.getElementById('material-content').innerHTML = data.material;
+
+            resetFishingState();
+            showScreen('game-screen');
+            speakFino(data.speech);
+        }
+
+        function speakCurrentMaterial() {
+            const data = levelData[gameState.currentLevel];
+            if (data) speakFino(data.speech);
+        }
+
+        function resetFishingState() {
+            isWaitingForFish = false;
+            isFishOnHook = false;
+            document.getElementById('fishing-status-tag').innerText = "Siap Memancing Ikan Ajaib!";
+            document.getElementById('btn-cast-hook').classList.remove('hidden');
+            document.getElementById('btn-reel-hook').classList.add('hidden');
+            document.getElementById('question-card').classList.add('hidden');
+        }
+
+        function castHook() {
+            playSFX('splash');
+            isWaitingForFish = true;
+
+            document.getElementById('btn-cast-hook').classList.add('hidden');
+            document.getElementById('fishing-status-tag').innerText = "Umpan Bintang Terlempar... Menunggu Ikan...";
+
+            // Simulasi kedatangan ikan setelah 2 detik
+            setTimeout(() => {
+                if (isWaitingForFish) {
+                    isFishOnHook = true;
+                    playSFX('coin');
+                    document.getElementById('fishing-status-tag').innerText = "IKAN MENDEKATI UMPAN! TARIK KAIL SEKARANG!";
+                    document.getElementById('btn-reel-hook').classList.remove('hidden');
+                }
+            }, 2000);
+        }
+
+        function reelInFish() {
+            if (!isFishOnHook) return;
+
+            playSFX('splash');
+            isFishOnHook = false;
+            isWaitingForFish = false;
+
+            document.getElementById('btn-reel-hook').classList.add('hidden');
+            document.getElementById('fishing-status-tag').innerText = "Ikan Berhasil Ditangkap! Selesaikan Pertanyaannya!";
+            document.getElementById('question-card').classList.remove('hidden');
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const data = levelData[gameState.currentLevel];
+            const qList = data.quiz;
+            const q = qList[gameState.currentQuestionIndex];
+
+            document.getElementById('question-progress').innerText = `Soal ${gameState.currentQuestionIndex + 1} Dari ${qList.length}`;
+
+            let html = `
+                <p class="font-bold text-cyan-300 text-sm md:text-base">${q.question}</p>
+                <div class="grid grid-cols-1 gap-2.5 pt-2">
+            `;
+
+            q.options.forEach((opt, idx) => {
+                html += `
+                    <button onclick="submitAnswer(${idx})" class="btn-fino bg-slate-900 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 p-3 rounded-xl text-left text-xs md:text-sm text-slate-200 hover:text-cyan-300 font-semibold transition-all">
+                        ${String.fromCharCode(65 + idx)}. ${opt}
+                    </button>
+                `;
+            });
+
+            html += `</div>`;
+            document.getElementById('question-body').innerHTML = html;
+        }
+
+        function submitAnswer(selectedIdx) {
+            const data = levelData[gameState.currentLevel];
+            const q = data.quiz[gameState.currentQuestionIndex];
+
+            if (selectedIdx === q.correct) {
+                playSFX('correct');
+                gameState.coins += 10;
+                saveState();
+
+                if (gameState.currentQuestionIndex + 1 < data.quiz.length) {
+                    gameState.currentQuestionIndex++;
+                    showModal("Jawaban Benar! 🎉", "Fino gembira! Kamu mendapatkan +10 Koin Emas. Mari lanjut memancing!", "🌟");
+                    resetFishingState();
+                } else {
+                    // Selesai Level
+                    if (!gameState.pearls.includes(gameState.currentLevel)) {
+                        gameState.pearls.push(gameState.currentLevel);
+                    }
+                    if (gameState.unlockedLevel === gameState.currentLevel && gameState.unlockedLevel < 6) {
+                        gameState.unlockedLevel++;
+                    }
+                    saveState();
+
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                    showModal("Level Selesai! 🏆", `Hebat! Kamu berhasil mengumpulkan Mutiara Ilmu dari ${data.title}!`, "👑");
+                    showScreen('map-screen');
+                }
+            } else {
+                playSFX('wrong');
+                showModal("Belum Tepat! 😊", `Petunjuk Fino: ${q.hint}`, "💡");
+            }
+        }
+
+        /* ---------------------------------------------------
+           7. MINI GAMES (RIMA, QUICK QUIZ, STAGE)
+        --------------------------------------------------- */
+        function startRimaMatchGame() {
+            const playground = document.getElementById('minigame-playground');
+            playground.classList.remove('hidden');
+
+            playground.innerHTML = `
+                <div class="space-y-4 text-center">
+                    <h3 class="text-lg font-bold text-purple-300"><i class="fa-solid fa-icons"></i> Pasangan Ikan Rima</h3>
+                    <p class="text-xs text-slate-300">Pilih dua kata yang memiliki rima/bunyi akhir yang sama!</p>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-lg mx-auto">
+                        <button onclick="checkRimaMatch('PAGI')" class="btn-fino bg-slate-900 p-3 rounded-xl border border-purple-500/40 text-xs font-bold text-purple-300">PAGI</button>
+                        <button onclick="checkRimaMatch('BUNGA')" class="btn-fino bg-slate-900 p-3 rounded-xl border border-purple-500/40 text-xs font-bold text-purple-300">BUNGA</button>
+                        <button onclick="checkRimaMatch('BERBAGI')" class="btn-fino bg-slate-900 p-3 rounded-xl border border-purple-500/40 text-xs font-bold text-purple-300">BERBAGI</button>
+                        <button onclick="checkRimaMatch('KELUARGA')" class="btn-fino bg-slate-900 p-3 rounded-xl border border-purple-500/40 text-xs font-bold text-purple-300">KELUARGA</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        let selectedRimaWord = null;
+        function checkRimaMatch(word) {
+            if (!selectedRimaWord) {
+                selectedRimaWord = word;
+                playSFX('coin');
+            } else {
+                if ((selectedRimaWord === 'PAGI' && word === 'BERBAGI') || (selectedRimaWord === 'BERBAGI' && word === 'PAGI') ||
+                    (selectedRimaWord === 'BUNGA' && word === 'KELUARGA') || (selectedRimaWord === 'KELUARGA' && word === 'BUNGA')) {
+                    playSFX('correct');
+                    gameState.coins += 5;
+                    saveState();
+                    showModal("Pasangan Serasi! ✨", `Kata '${selectedRimaWord}' dan '${word}' memiliki rima yang sama! (+5 Koin)`, "🎉");
+                } else {
+                    playSFX('wrong');
+                    showModal("Belum Tepat", "Cari dua kata dengan bunyi akhir yang benar-benar mirip!", "😊");
+                }
+                selectedRimaWord = null;
+            }
+        }
+
+        function startQuickQuizGame() {
+            const playground = document.getElementById('minigame-playground');
+            playground.classList.remove('hidden');
+
+            playground.innerHTML = `
+                <div class="text-center space-y-3">
+                    <h3 class="text-lg font-bold text-pink-300"><i class="fa-solid fa-bolt"></i> Memancing Kilat</h3>
+                    <p class="text-xs text-slate-300">Kumpulan kuis singkat menyenangkan bersama Fino!</p>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-pink-500/40 text-left space-y-2">
+                        <p class="text-xs font-bold text-pink-200">Kumpulan kalimat yang membentuk satu kesatuan dalam puisi dinamakan?</p>
+                        <button onclick="playSFX('correct'); showModal('Benar!', 'Jawabanmu adalah Bait! Sempurna!', '✨');" class="btn-fino w-full bg-slate-800 p-2 rounded-lg text-xs font-bold text-slate-200 text-left">A. Bait</button>
+                        <button onclick="playSFX('wrong'); showModal('Hampir!', 'Jawaban yang tepat adalah Bait!', '💡');" class="btn-fino w-full bg-slate-800 p-2 rounded-lg text-xs font-bold text-slate-200 text-left">B. Paragraf</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startPoetryStage() {
+            const playground = document.getElementById('minigame-playground');
+            playground.classList.remove('hidden');
+
+            const poemText = "Ikan kecil berenang riang, Menari indah di air tenang. Siripnya bergerak ke sana kemari, Membuat hatiku senang sekali.";
+
+            playground.innerHTML = `
+                <div class="text-center space-y-3">
+                    <h3 class="text-lg font-bold text-teal-300"><i class="fa-solid fa-microphone"></i> Panggung Baca Puisi</h3>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-teal-500/40 italic text-cyan-200 text-sm leading-relaxed">
+                        "${poemText}"
+                    </div>
+                    <button onclick="speakFino('${poemText}')" class="btn-fino bg-teal-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 mx-auto">
+                        <i class="fa-solid fa-volume-high"></i> Dengarkan Pembacaan Fino
+                    </button>
+                </div>
+            `;
+        }
+
+        /* ---------------------------------------------------
+           8. REWARDS & CERTIFICATE RENDER
+        --------------------------------------------------- */
+        function renderRewards() {
+            const container = document.getElementById('pearls-grid');
+            let html = '';
+
+            for (let i = 1; i <= 6; i++) {
+                const unlocked = gameState.pearls.includes(i);
+                html += `
+                    <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl text-center space-y-2 ${unlocked ? '' : 'opacity-40'}">
+                        <div class="w-12 h-12 mx-auto rounded-full ${unlocked ? 'bg-teal-500/20 text-teal-300 border border-teal-400' : 'bg-slate-800 text-slate-500'} flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-gem"></i>
+                        </div>
+                        <h4 class="font-bold text-xs ${unlocked ? 'text-teal-300' : 'text-slate-400'}">Mutiara Level ${i}</h4>
+                        <p class="text-[10px] text-slate-400">${unlocked ? 'Diraih' : 'Terkunci'}</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+
+            const certBox = document.getElementById('certificate-box');
+            if (gameState.pearls.includes(6)) {
+                certBox.classList.remove('hidden');
+                document.getElementById('cert-name').innerText = gameState.playerName || "Pemancing Cilik";
+            } else {
+                certBox.classList.add('hidden');
+            }
+        }
+
+        /* ---------------------------------------------------
+           9. TEACHER DASHBOARD & UTILS
+        --------------------------------------------------- */
+        function showTeacherDashboard() {
+            showScreen('teacher-screen');
+        }
+
+        function toggleClassroomMode() {
+            document.body.classList.toggle('text-lg');
+            showModal("Mode Proyektor Aktif", "Ukuran huruf telah disesuaikan untuk layar proyektor kelas!", "🖥️");
+        }
+
+        function resetGameProgress() {
+            if (confirm("Yakin ingin mereset seluruh progres pembelajaran siswa?")) {
+                localStorage.removeItem('fino_poetry_fishing');
+                gameState = { playerName: "Pemancing Cilik", coins: 0, unlockedLevel: 1, pearls: [], currentLevel: 1, audioEnabled: true, currentQuestionIndex: 0 };
+                updateHUD();
+                showScreen('home-screen');
+                showModal("Reset Berhasil", "Seluruh progres siswa telah direset.", "🔄");
+            }
+        }
+
+        function showModal(title, message, icon) {
+            document.getElementById('modal-icon').innerText = icon || "✨";
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+            document.getElementById('feedback-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+        }
+
+        /* ---------------------------------------------------
+           10. INITIALIZATION
+        --------------------------------------------------- */
+        window.onload = function () {
+            init3D();
+            loadSavedState();
+
+            document.body.addEventListener('click', function() {
+                initAudioContext();
+            }, { once: true });
+        };
+    </script>
+</body>
+</html>
